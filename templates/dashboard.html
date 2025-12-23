@@ -1,0 +1,266 @@
+{% extends "base.html" %}
+{% block title %}Dashboard{% endblock %}
+
+{% block content %}
+<div class="page-header">
+    <h1 class="page-title">Dashboard</h1>
+    <p class="page-subtitle">Your complete home inventory at a glance</p>
+</div>
+
+<!-- Stats Overview -->
+<div class="grid-4 mb-4">
+    <div class="stat-card">
+        <div class="stat-icon blue">
+            <i class="fas fa-receipt"></i>
+        </div>
+        <div class="stat-content">
+            <div class="stat-value">${{ "{:,.0f}".format(total_original_cost) }}</div>
+            <div class="stat-label">Total Original Cost</div>
+        </div>
+    </div>
+    
+    <div class="stat-card">
+        <div class="stat-icon green">
+            <i class="fas fa-chart-line"></i>
+        </div>
+        <div class="stat-content">
+            <div class="stat-value">${{ "{:,.0f}".format(total_value) }}</div>
+            <div class="stat-label">Current Market Value</div>
+            {% if total_original_cost > 0 %}
+            {% set change = total_value - total_original_cost %}
+            <div style="font-size: 0.75rem; margin-top: 0.25rem;" class="{% if change >= 0 %}text-success{% else %}text-danger{% endif %}">
+                {% if change >= 0 %}↑{% else %}↓{% endif %} ${{ "{:,.0f}".format(change|abs) }} ({{ "{:.1f}".format(((total_value / total_original_cost) - 1) * 100) }}%)
+            </div>
+            {% endif %}
+        </div>
+    </div>
+    
+    <div class="stat-card">
+        <div class="stat-icon orange">
+            <i class="fas fa-box"></i>
+        </div>
+        <div class="stat-content">
+            <div class="stat-value">{{ item_count }}</div>
+            <div class="stat-label">Items in {{ room_count }} Rooms</div>
+        </div>
+    </div>
+    
+    <div class="stat-card">
+        <div class="stat-icon {% if total_value > coverage_amount %}red{% else %}green{% endif %}">
+            <i class="fas fa-shield"></i>
+        </div>
+        <div class="stat-content">
+            <div class="stat-value">${{ "{:,.0f}".format(coverage_amount) }}</div>
+            <div class="stat-label">Insurance Coverage</div>
+        </div>
+    </div>
+</div>
+
+<!-- Coverage Alert -->
+{% if total_value > coverage_amount and coverage_amount > 0 %}
+<div class="card mb-4" style="border-color: var(--danger); background: rgba(239, 68, 68, 0.05);">
+    <div class="flex items-center gap-2">
+        <i class="fas fa-exclamation-triangle text-danger" style="font-size: 1.5rem;"></i>
+        <div>
+            <strong class="text-danger">Coverage Gap Detected</strong>
+            <p class="text-muted" style="margin-top: 0.25rem;">
+                Your inventory value (${{ "{:,.0f}".format(total_value) }}) exceeds your coverage (${{ "{:,.0f}".format(coverage_amount) }}) by 
+                <strong class="text-danger">${{ "{:,.0f}".format(total_value - coverage_amount) }}</strong>. 
+                Consider increasing your insurance.
+            </p>
+        </div>
+    </div>
+</div>
+{% endif %}
+
+<!-- Quick Actions -->
+<div class="grid-3 mb-4">
+    <a href="{{ url_for('add_room') }}" class="card" style="text-decoration: none; transition: all 0.2s;">
+        <div class="flex items-center gap-2">
+            <div class="stat-icon green">
+                <i class="fas fa-plus"></i>
+            </div>
+            <div>
+                <strong>Add Room</strong>
+                <p class="text-muted" style="font-size: 0.875rem;">Create a new room</p>
+            </div>
+        </div>
+    </a>
+    
+    <a href="{{ url_for('add_video') }}" class="card" style="text-decoration: none; transition: all 0.2s;">
+        <div class="flex items-center gap-2">
+            <div class="stat-icon blue">
+                <i class="fas fa-video"></i>
+            </div>
+            <div>
+                <strong>Record Walkthrough</strong>
+                <p class="text-muted" style="font-size: 0.875rem;">Video your home</p>
+            </div>
+        </div>
+    </a>
+    
+    <a href="{{ url_for('export_inventory') }}" class="card" style="text-decoration: none; transition: all 0.2s;">
+        <div class="flex items-center gap-2">
+            <div class="stat-icon orange">
+                <i class="fas fa-file-export"></i>
+            </div>
+            <div>
+                <strong>Export Report</strong>
+                <p class="text-muted" style="font-size: 0.875rem;">For insurance claims</p>
+            </div>
+        </div>
+    </a>
+</div>
+
+<div class="grid-2">
+    <!-- Rooms -->
+    <div class="card">
+        <div class="card-header">
+            <h3 class="card-title"><i class="fas fa-door-open"></i> Your Rooms</h3>
+            <a href="{{ url_for('add_room') }}" class="btn btn-sm btn-primary">
+                <i class="fas fa-plus"></i> Add
+            </a>
+        </div>
+        
+        {% if rooms %}
+        <div style="display: flex; flex-direction: column; gap: 0.75rem;">
+            {% for room in rooms %}
+            <a href="{{ url_for('view_room', room_id=room.id) }}" class="room-row" style="display: flex; justify-content: space-between; align-items: center; padding: 0.75rem; background: var(--bg-dark); border-radius: 8px; text-decoration: none; transition: all 0.2s;">
+                <div>
+                    <strong style="color: var(--text-primary);">{{ room.name }}</strong>
+                    {% if room.floor %}
+                    <span class="text-muted" style="font-size: 0.8rem;"> · {{ room.floor }}</span>
+                    {% endif %}
+                </div>
+                <div class="text-muted" style="font-size: 0.875rem;">
+                    {{ room.item_count }} items · ${{ "{:,.0f}".format(room.total_value) }}
+                </div>
+            </a>
+            {% endfor %}
+        </div>
+        {% else %}
+        <div class="empty-state" style="padding: 2rem;">
+            <i class="fas fa-door-open"></i>
+            <h3>No rooms yet</h3>
+            <p>Add your first room to start documenting</p>
+            <a href="{{ url_for('add_room') }}" class="btn btn-primary mt-2">
+                <i class="fas fa-plus"></i> Add Room
+            </a>
+        </div>
+        {% endif %}
+    </div>
+    
+    <!-- Value by Category -->
+    <div class="card">
+        <div class="card-header">
+            <h3 class="card-title"><i class="fas fa-chart-pie"></i> Value by Category</h3>
+        </div>
+        
+        {% if category_values %}
+        <div style="display: flex; flex-direction: column; gap: 0.5rem;">
+            {% for category, value in category_values|dictsort(by='value', reverse=true) %}
+            <div style="display: flex; justify-content: space-between; align-items: center; padding: 0.5rem 0;">
+                <span>{{ category }}</span>
+                <span style="font-weight: 600;">${{ "{:,.0f}".format(value) }}</span>
+            </div>
+            <div style="height: 6px; background: var(--bg-dark); border-radius: 3px; overflow: hidden;">
+                <div style="height: 100%; width: {{ (value / total_value * 100) if total_value else 0 }}%; background: var(--accent); border-radius: 3px;"></div>
+            </div>
+            {% endfor %}
+        </div>
+        {% else %}
+        <div class="empty-state" style="padding: 2rem;">
+            <i class="fas fa-chart-pie"></i>
+            <p>Add items to see value breakdown</p>
+        </div>
+        {% endif %}
+    </div>
+</div>
+
+<!-- Recent Items -->
+<div class="card mt-4">
+    <div class="card-header">
+        <h3 class="card-title"><i class="fas fa-clock"></i> Recently Added Items</h3>
+        <a href="{{ url_for('items') }}" class="btn btn-sm btn-secondary">View All</a>
+    </div>
+    
+    {% if recent_items %}
+    <div class="table-container">
+        <table>
+            <thead>
+                <tr>
+                    <th>Item</th>
+                    <th>Room</th>
+                    <th>Category</th>
+                    <th>Value</th>
+                    <th>Added</th>
+                </tr>
+            </thead>
+            <tbody>
+                {% for item in recent_items %}
+                <tr onclick="window.location='{{ url_for('view_item', item_id=item.id) }}'" style="cursor: pointer;">
+                    <td>
+                        <strong>{{ item.name }}</strong>
+                        {% if item.brand %}
+                        <span class="text-muted"> · {{ item.brand }}</span>
+                        {% endif %}
+                    </td>
+                    <td>{{ item.room.name }}</td>
+                    <td>
+                        {% if item.category %}
+                        <span class="badge badge-success">{{ item.category }}</span>
+                        {% else %}
+                        <span class="text-muted">—</span>
+                        {% endif %}
+                    </td>
+                    <td>${{ "{:,.0f}".format(item.value or 0) }}</td>
+                    <td class="text-muted">{{ item.created_at.strftime('%b %d') }}</td>
+                </tr>
+                {% endfor %}
+            </tbody>
+        </table>
+    </div>
+    {% else %}
+    <div class="empty-state" style="padding: 2rem;">
+        <i class="fas fa-box-open"></i>
+        <h3>No items yet</h3>
+        <p>Add a room first, then start adding items</p>
+    </div>
+    {% endif %}
+</div>
+
+<!-- Videos -->
+{% if videos %}
+<div class="card mt-4">
+    <div class="card-header">
+        <h3 class="card-title"><i class="fas fa-video"></i> Walkthrough Videos</h3>
+        <a href="{{ url_for('add_video') }}" class="btn btn-sm btn-primary">
+            <i class="fas fa-plus"></i> Add
+        </a>
+    </div>
+    
+    <div class="grid-3">
+        {% for video in videos[:3] %}
+        <div style="background: var(--bg-dark); border-radius: 8px; padding: 1rem;">
+            <div style="display: flex; align-items: center; gap: 0.75rem; margin-bottom: 0.5rem;">
+                <i class="fas fa-film" style="color: var(--accent);"></i>
+                <strong>{{ video.title or 'Walkthrough' }}</strong>
+            </div>
+            <p class="text-muted" style="font-size: 0.875rem;">
+                {% if video.room %}{{ video.room.name }}{% else %}Whole Home{% endif %}
+                · {{ video.created_at.strftime('%b %d, %Y') }}
+            </p>
+        </div>
+        {% endfor %}
+    </div>
+</div>
+{% endif %}
+
+<style>
+    .room-row:hover {
+        background: var(--bg-hover) !important;
+        transform: translateX(4px);
+    }
+</style>
+{% endblock %}
+

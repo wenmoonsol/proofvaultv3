@@ -1,0 +1,439 @@
+{% extends "base.html" %}
+{% block title %}{{ item.name }}{% endblock %}
+
+{% block content %}
+<div class="page-header">
+    <a href="{{ url_for('view_room', room_id=item.room_id) }}" class="text-muted" style="display: inline-flex; align-items: center; gap: 0.5rem; margin-bottom: 1rem;">
+        <i class="fas fa-arrow-left"></i> Back to {{ item.room.name }}
+    </a>
+    <div class="flex justify-between items-center">
+        <div>
+            <h1 class="page-title">{{ item.name }}</h1>
+            <p class="page-subtitle">
+                {{ item.room.name }}
+                {% if item.category %} · {{ item.category }}{% endif %}
+            </p>
+        </div>
+        <div class="flex gap-1">
+            <a href="{{ url_for('edit_item', item_id=item.id) }}" class="btn btn-secondary">
+                <i class="fas fa-edit"></i> Edit
+            </a>
+        </div>
+    </div>
+</div>
+
+<div class="grid-2">
+    <!-- Item Details -->
+    <div class="card">
+        <h3 class="card-title mb-3"><i class="fas fa-info-circle"></i> Details</h3>
+        
+        <div class="detail-grid">
+            <div class="detail-row">
+                <span class="detail-label">Current Market Value</span>
+                <span class="detail-value" style="font-size: 1.5rem; color: var(--accent);">${{ "{:,.2f}".format(item.value or 0) }}</span>
+            </div>
+            
+            {% if item.purchase_price and item.value %}
+            <div class="detail-row">
+                <span class="detail-label">Original Cost</span>
+                <span class="detail-value">${{ "{:,.2f}".format(item.purchase_price) }}</span>
+            </div>
+            <div class="detail-row">
+                <span class="detail-label">Value Change</span>
+                {% set change = item.value - item.purchase_price %}
+                {% set pct = ((item.value / item.purchase_price) - 1) * 100 if item.purchase_price > 0 else 0 %}
+                <span class="detail-value {% if change >= 0 %}text-success{% else %}text-danger{% endif %}">
+                    {% if change >= 0 %}
+                    <i class="fas fa-arrow-up"></i> +${{ "{:,.2f}".format(change) }} ({{ "{:+.1f}".format(pct) }}%)
+                    {% else %}
+                    <i class="fas fa-arrow-down"></i> -${{ "{:,.2f}".format(change|abs) }} ({{ "{:.1f}".format(pct) }}%)
+                    {% endif %}
+                </span>
+            </div>
+            {% elif item.purchase_price %}
+            <div class="detail-row">
+                <span class="detail-label">Original Cost</span>
+                <span class="detail-value">${{ "{:,.2f}".format(item.purchase_price) }}</span>
+            </div>
+            {% endif %}
+            
+            {% if item.brand %}
+            <div class="detail-row">
+                <span class="detail-label">Brand</span>
+                <span class="detail-value">{{ item.brand }}</span>
+            </div>
+            {% endif %}
+            
+            {% if item.model %}
+            <div class="detail-row">
+                <span class="detail-label">Model</span>
+                <span class="detail-value">{{ item.model }}</span>
+            </div>
+            {% endif %}
+            
+            {% if item.serial_number %}
+            <div class="detail-row">
+                <span class="detail-label">Serial Number</span>
+                <span class="detail-value" style="font-family: monospace;">{{ item.serial_number }}</span>
+            </div>
+            {% endif %}
+            
+            {% if item.purchase_price %}
+            <div class="detail-row">
+                <span class="detail-label">Purchase Price</span>
+                <span class="detail-value">${{ "{:,.2f}".format(item.purchase_price) }}</span>
+            </div>
+            {% endif %}
+            
+            {% if item.purchase_date %}
+            <div class="detail-row">
+                <span class="detail-label">Purchase Date</span>
+                <span class="detail-value">{{ item.purchase_date.strftime('%B %d, %Y') }}</span>
+            </div>
+            {% endif %}
+            
+            {% if item.warranty_expires %}
+            <div class="detail-row">
+                <span class="detail-label">Warranty Expires</span>
+                <span class="detail-value">{{ item.warranty_expires.strftime('%B %d, %Y') }}</span>
+            </div>
+            {% endif %}
+            
+            <div class="detail-row">
+                <span class="detail-label">Added</span>
+                <span class="detail-value">{{ item.created_at.strftime('%B %d, %Y') }}</span>
+            </div>
+        </div>
+        
+        {% if item.description %}
+        <div style="margin-top: 1.5rem; padding-top: 1.5rem; border-top: 1px solid var(--border);">
+            <span class="detail-label" style="display: block; margin-bottom: 0.5rem;">Description</span>
+            <p class="text-muted">{{ item.description }}</p>
+        </div>
+        {% endif %}
+    </div>
+    
+    <!-- Quick Stats -->
+    <div class="card">
+        <h3 class="card-title mb-3"><i class="fas fa-chart-bar"></i> Documentation Status</h3>
+        
+        <div class="status-grid">
+            <div class="status-item {% if item.photos.count() > 0 %}complete{% endif %}">
+                <i class="fas fa-camera"></i>
+                <span>{{ item.photos.count() }} Photos</span>
+                {% if item.photos.count() > 0 %}
+                <i class="fas fa-check-circle status-check"></i>
+                {% endif %}
+            </div>
+            
+            <div class="status-item {% if item.receipts.count() > 0 %}complete{% endif %}">
+                <i class="fas fa-receipt"></i>
+                <span>{{ item.receipts.count() }} Receipts</span>
+                {% if item.receipts.count() > 0 %}
+                <i class="fas fa-check-circle status-check"></i>
+                {% endif %}
+            </div>
+            
+            <div class="status-item {% if item.serial_number %}complete{% endif %}">
+                <i class="fas fa-barcode"></i>
+                <span>Serial Number</span>
+                {% if item.serial_number %}
+                <i class="fas fa-check-circle status-check"></i>
+                {% endif %}
+            </div>
+            
+            <div class="status-item {% if item.value and item.value > 0 %}complete{% endif %}">
+                <i class="fas fa-dollar-sign"></i>
+                <span>Value Recorded</span>
+                {% if item.value and item.value > 0 %}
+                <i class="fas fa-check-circle status-check"></i>
+                {% endif %}
+            </div>
+        </div>
+    </div>
+</div>
+
+<!-- Photos -->
+<div class="card mt-4">
+    <div class="card-header">
+        <h3 class="card-title"><i class="fas fa-camera"></i> Photos</h3>
+        <button class="btn btn-sm btn-primary" onclick="document.getElementById('addPhotoModal').style.display='flex'">
+            <i class="fas fa-plus"></i> Add Photos
+        </button>
+    </div>
+    
+    {% set photos = item.photos.all() %}
+    {% if photos %}
+    <div class="image-grid">
+        {% for photo in photos %}
+        <div class="image-thumb" style="cursor: pointer;" onclick="openImage('{{ url_for('uploaded_file', filename='photos/' + photo.filename) }}')">
+            <img src="{{ url_for('uploaded_file', filename='photos/' + photo.filename) }}" alt="{{ photo.caption or item.name }}">
+        </div>
+        {% endfor %}
+    </div>
+    {% else %}
+    <div class="empty-state" style="padding: 2rem;">
+        <i class="fas fa-camera"></i>
+        <p>No photos yet</p>
+    </div>
+    {% endif %}
+</div>
+
+<!-- Receipts -->
+<div class="card mt-4">
+    <div class="card-header">
+        <h3 class="card-title"><i class="fas fa-receipt"></i> Receipts & Invoices</h3>
+        <button class="btn btn-sm btn-primary" onclick="document.getElementById('addReceiptModal').style.display='flex'">
+            <i class="fas fa-plus"></i> Add Receipt
+        </button>
+    </div>
+    
+    {% set receipts = item.receipts.all() %}
+    {% if receipts %}
+    <div style="display: flex; flex-direction: column; gap: 0.75rem;">
+        {% for receipt in receipts %}
+        <a href="{{ url_for('uploaded_file', filename='receipts/' + receipt.filename) }}" target="_blank" class="receipt-row" style="display: flex; justify-content: space-between; align-items: center; padding: 0.75rem; background: var(--bg-dark); border-radius: 8px; text-decoration: none;">
+            <div style="display: flex; align-items: center; gap: 0.75rem;">
+                <i class="fas fa-file-invoice" style="color: var(--accent); font-size: 1.25rem;"></i>
+                <div>
+                    <strong style="color: var(--text-primary);">{{ receipt.store_name or receipt.original_filename or 'Receipt' }}</strong>
+                    {% if receipt.receipt_date %}
+                    <div class="text-muted" style="font-size: 0.8rem;">{{ receipt.receipt_date.strftime('%B %d, %Y') }}</div>
+                    {% endif %}
+                </div>
+            </div>
+            {% if receipt.amount %}
+            <span style="font-weight: 600;">${{ "{:,.2f}".format(receipt.amount) }}</span>
+            {% endif %}
+        </a>
+        {% endfor %}
+    </div>
+    {% else %}
+    <div class="empty-state" style="padding: 2rem;">
+        <i class="fas fa-receipt"></i>
+        <p>No receipts yet</p>
+    </div>
+    {% endif %}
+</div>
+
+<!-- Danger Zone -->
+<div class="card mt-4" style="border-color: var(--danger);">
+    <div class="card-header">
+        <h3 class="card-title text-danger"><i class="fas fa-exclamation-triangle"></i> Danger Zone</h3>
+    </div>
+    <form method="POST" action="{{ url_for('delete_item', item_id=item.id) }}" onsubmit="return confirm('Are you sure you want to delete {{ item.name }}?');">
+        <button type="submit" class="btn btn-danger btn-sm">
+            <i class="fas fa-trash"></i> Delete Item
+        </button>
+    </form>
+</div>
+
+<!-- Add Photo Modal -->
+<div id="addPhotoModal" class="modal" style="display: none;">
+    <div class="modal-content">
+        <div class="modal-header">
+            <h3>Add Photos</h3>
+            <button class="modal-close" onclick="document.getElementById('addPhotoModal').style.display='none'">&times;</button>
+        </div>
+        <form method="POST" action="{{ url_for('add_item_photo', item_id=item.id) }}" enctype="multipart/form-data">
+            <div class="capture-options">
+                <label class="capture-btn">
+                    <i class="fas fa-camera"></i>
+                    <span>Take Photo</span>
+                    <input type="file" name="photos" accept="image/*" capture="environment" multiple required>
+                </label>
+                <label class="capture-btn">
+                    <i class="fas fa-folder-open"></i>
+                    <span>Upload</span>
+                    <input type="file" name="photos" accept="image/*" multiple>
+                </label>
+            </div>
+            <div class="form-group mt-3">
+                <label class="form-label">Caption (optional)</label>
+                <input type="text" name="caption" class="form-input" placeholder="e.g., Serial number label">
+            </div>
+            <button type="submit" class="btn btn-primary" style="width: 100%;">
+                <i class="fas fa-upload"></i> Upload Photos
+            </button>
+        </form>
+    </div>
+</div>
+
+<!-- Add Receipt Modal -->
+<div id="addReceiptModal" class="modal" style="display: none;">
+    <div class="modal-content">
+        <div class="modal-header">
+            <h3>Add Receipt</h3>
+            <button class="modal-close" onclick="document.getElementById('addReceiptModal').style.display='none'">&times;</button>
+        </div>
+        <form method="POST" action="{{ url_for('add_item_receipt', item_id=item.id) }}" enctype="multipart/form-data">
+            <div class="capture-options mb-3">
+                <label class="capture-btn">
+                    <i class="fas fa-camera"></i>
+                    <span>Photograph</span>
+                    <input type="file" name="receipt" accept="image/*,application/pdf" capture="environment" required>
+                </label>
+                <label class="capture-btn">
+                    <i class="fas fa-file-upload"></i>
+                    <span>Upload</span>
+                    <input type="file" name="receipt" accept="image/*,application/pdf">
+                </label>
+            </div>
+            <div class="form-group">
+                <label class="form-label">Store Name</label>
+                <input type="text" name="store_name" class="form-input" placeholder="e.g., Best Buy">
+            </div>
+            <div class="form-row">
+                <div class="form-group">
+                    <label class="form-label">Receipt Date</label>
+                    <input type="date" name="receipt_date" class="form-input">
+                </div>
+                <div class="form-group">
+                    <label class="form-label">Amount ($)</label>
+                    <input type="number" name="amount" class="form-input" step="0.01" min="0">
+                </div>
+            </div>
+            <div class="form-group">
+                <label class="form-label">Notes</label>
+                <textarea name="notes" class="form-textarea" placeholder="Any notes..."></textarea>
+            </div>
+            <button type="submit" class="btn btn-primary" style="width: 100%;">
+                <i class="fas fa-upload"></i> Upload Receipt
+            </button>
+        </form>
+    </div>
+</div>
+
+<!-- Image Lightbox -->
+<div id="lightbox" class="lightbox" style="display: none;" onclick="this.style.display='none'">
+    <img id="lightboxImg" src="">
+</div>
+
+<style>
+    .detail-grid {
+        display: flex;
+        flex-direction: column;
+        gap: 1rem;
+    }
+
+    .detail-row {
+        display: flex;
+        justify-content: space-between;
+        align-items: center;
+        padding-bottom: 0.75rem;
+        border-bottom: 1px solid var(--border);
+    }
+
+    .detail-row:last-child {
+        border-bottom: none;
+        padding-bottom: 0;
+    }
+
+    .detail-label {
+        color: var(--text-muted);
+        font-size: 0.875rem;
+    }
+
+    .detail-value {
+        font-weight: 500;
+    }
+
+    .status-grid {
+        display: grid;
+        grid-template-columns: repeat(2, 1fr);
+        gap: 1rem;
+    }
+
+    .status-item {
+        display: flex;
+        align-items: center;
+        gap: 0.75rem;
+        padding: 1rem;
+        background: var(--bg-dark);
+        border-radius: 8px;
+        color: var(--text-muted);
+        position: relative;
+    }
+
+    .status-item.complete {
+        color: var(--text-primary);
+    }
+
+    .status-check {
+        position: absolute;
+        top: 0.5rem;
+        right: 0.5rem;
+        color: var(--success);
+        font-size: 0.875rem;
+    }
+
+    .receipt-row:hover {
+        background: var(--bg-hover) !important;
+    }
+
+    /* Modal */
+    .modal {
+        position: fixed;
+        inset: 0;
+        background: rgba(0,0,0,0.8);
+        display: flex;
+        align-items: center;
+        justify-content: center;
+        z-index: 2000;
+        padding: 1rem;
+    }
+
+    .modal-content {
+        background: var(--bg-card);
+        border: 1px solid var(--border);
+        border-radius: 16px;
+        padding: 2rem;
+        width: 100%;
+        max-width: 500px;
+        max-height: 90vh;
+        overflow-y: auto;
+    }
+
+    .modal-header {
+        display: flex;
+        justify-content: space-between;
+        align-items: center;
+        margin-bottom: 1.5rem;
+    }
+
+    .modal-close {
+        background: none;
+        border: none;
+        color: var(--text-muted);
+        font-size: 1.5rem;
+        cursor: pointer;
+    }
+
+    /* Lightbox */
+    .lightbox {
+        position: fixed;
+        inset: 0;
+        background: rgba(0,0,0,0.95);
+        display: flex;
+        align-items: center;
+        justify-content: center;
+        z-index: 3000;
+        padding: 2rem;
+        cursor: zoom-out;
+    }
+
+    .lightbox img {
+        max-width: 100%;
+        max-height: 100%;
+        object-fit: contain;
+    }
+</style>
+
+<script>
+    function openImage(src) {
+        document.getElementById('lightboxImg').src = src;
+        document.getElementById('lightbox').style.display = 'flex';
+    }
+</script>
+{% endblock %}
+

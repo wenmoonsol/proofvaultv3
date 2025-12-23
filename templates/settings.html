@@ -1,0 +1,155 @@
+{% extends "base.html" %}
+{% block title %}Settings{% endblock %}
+
+{% block content %}
+<div class="page-header">
+    <h1 class="page-title">Settings</h1>
+    <p class="page-subtitle">Manage your account and insurance information</p>
+</div>
+
+<div class="grid-2">
+    <!-- Account Info -->
+    <div class="card">
+        <h3 class="card-title mb-3"><i class="fas fa-user"></i> Account Information</h3>
+        
+        <div class="detail-grid">
+            <div class="detail-row">
+                <span class="detail-label">Email</span>
+                <span class="detail-value">{{ current_user.email }}</span>
+            </div>
+            <div class="detail-row">
+                <span class="detail-label">Username</span>
+                <span class="detail-value">{{ current_user.username }}</span>
+            </div>
+            <div class="detail-row">
+                <span class="detail-label">Member Since</span>
+                <span class="detail-value">{{ current_user.created_at.strftime('%B %d, %Y') }}</span>
+            </div>
+        </div>
+    </div>
+    
+    <!-- Stats -->
+    <div class="card">
+        <h3 class="card-title mb-3"><i class="fas fa-chart-bar"></i> Inventory Stats</h3>
+        
+        <div class="detail-grid">
+            <div class="detail-row">
+                <span class="detail-label">Total Items</span>
+                <span class="detail-value">{{ current_user.item_count }}</span>
+            </div>
+            <div class="detail-row">
+                <span class="detail-label">Total Rooms</span>
+                <span class="detail-value">{{ current_user.rooms.count() }}</span>
+            </div>
+            <div class="detail-row">
+                <span class="detail-label">Total Value</span>
+                <span class="detail-value" style="color: var(--accent);">${{ "{:,.2f}".format(current_user.total_value) }}</span>
+            </div>
+            <div class="detail-row">
+                <span class="detail-label">Videos</span>
+                <span class="detail-value">{{ current_user.videos.count() }}</span>
+            </div>
+        </div>
+    </div>
+</div>
+
+<!-- Insurance Info -->
+<div class="card mt-4" style="max-width: 600px;">
+    <h3 class="card-title mb-3"><i class="fas fa-shield"></i> Insurance Information</h3>
+    <p class="text-muted mb-3">Track your insurance coverage to ensure you're fully protected.</p>
+    
+    <form method="POST">
+        <div class="form-group">
+            <label class="form-label">Insurance Company</label>
+            <input type="text" name="insurance_company" class="form-input" 
+                   value="{{ current_user.insurance_company or '' }}"
+                   placeholder="e.g., State Farm, Allstate, Geico">
+        </div>
+        
+        <div class="form-group">
+            <label class="form-label">Policy Number</label>
+            <input type="text" name="policy_number" class="form-input" 
+                   value="{{ current_user.policy_number or '' }}"
+                   placeholder="Your policy number">
+        </div>
+        
+        <div class="form-group">
+            <label class="form-label">Coverage Amount ($)</label>
+            <input type="number" name="coverage_amount" class="form-input" 
+                   value="{{ current_user.coverage_amount or '' }}"
+                   step="1000" min="0"
+                   placeholder="Total contents coverage">
+            <p class="text-muted" style="font-size: 0.8rem; margin-top: 0.25rem;">
+                This is your personal property / contents coverage limit
+            </p>
+        </div>
+        
+        {% if current_user.coverage_amount and current_user.total_value > current_user.coverage_amount %}
+        <div class="alert-box mb-3">
+            <i class="fas fa-exclamation-triangle"></i>
+            <div>
+                <strong>Coverage Gap!</strong>
+                <p>Your inventory (${{ "{:,.0f}".format(current_user.total_value) }}) exceeds your coverage (${{ "{:,.0f}".format(current_user.coverage_amount) }}) by <strong>${{ "{:,.0f}".format(current_user.total_value - current_user.coverage_amount) }}</strong></p>
+            </div>
+        </div>
+        {% endif %}
+        
+        <button type="submit" class="btn btn-primary">
+            <i class="fas fa-save"></i> Save Settings
+        </button>
+    </form>
+</div>
+
+<style>
+    .detail-grid {
+        display: flex;
+        flex-direction: column;
+        gap: 1rem;
+    }
+
+    .detail-row {
+        display: flex;
+        justify-content: space-between;
+        align-items: center;
+        padding-bottom: 0.75rem;
+        border-bottom: 1px solid var(--border);
+    }
+
+    .detail-row:last-child {
+        border-bottom: none;
+        padding-bottom: 0;
+    }
+
+    .detail-label {
+        color: var(--text-muted);
+        font-size: 0.875rem;
+    }
+
+    .detail-value {
+        font-weight: 500;
+    }
+
+    .alert-box {
+        display: flex;
+        align-items: flex-start;
+        gap: 0.75rem;
+        padding: 1rem;
+        background: rgba(239, 68, 68, 0.1);
+        border: 1px solid var(--danger);
+        border-radius: 8px;
+        color: var(--danger);
+    }
+
+    .alert-box i {
+        font-size: 1.25rem;
+        margin-top: 0.1rem;
+    }
+
+    .alert-box p {
+        margin: 0.25rem 0 0;
+        color: var(--text-secondary);
+        font-size: 0.875rem;
+    }
+</style>
+{% endblock %}
+

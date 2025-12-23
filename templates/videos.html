@@ -1,0 +1,87 @@
+{% extends "base.html" %}
+{% block title %}Walkthrough Videos{% endblock %}
+
+{% block content %}
+<div class="page-header flex justify-between items-center">
+    <div>
+        <h1 class="page-title">Walkthrough Videos</h1>
+        <p class="page-subtitle">Video documentation of your home and possessions</p>
+    </div>
+    <a href="{{ url_for('add_video') }}" class="btn btn-primary">
+        <i class="fas fa-video"></i> Record/Upload Video
+    </a>
+</div>
+
+{% if videos %}
+<div class="grid-3">
+    {% for video in videos %}
+    <div class="card video-card">
+        <div class="video-preview">
+            <video controls preload="metadata">
+                <source src="{{ url_for('uploaded_file', filename='videos/' + video.filename) }}" type="video/mp4">
+                Your browser does not support video playback.
+            </video>
+        </div>
+        <div class="video-info">
+            <h3>{{ video.title or 'Walkthrough' }}</h3>
+            <p class="text-muted">
+                {% if video.room %}
+                <i class="fas fa-door-open"></i> {{ video.room.name }}
+                {% else %}
+                <i class="fas fa-home"></i> Whole Home
+                {% endif %}
+            </p>
+            <p class="text-muted" style="font-size: 0.8rem;">
+                <i class="fas fa-calendar"></i> {{ video.created_at.strftime('%B %d, %Y') }}
+            </p>
+            {% if video.description %}
+            <p class="text-muted" style="font-size: 0.875rem; margin-top: 0.5rem;">{{ video.description }}</p>
+            {% endif %}
+        </div>
+        <form method="POST" action="{{ url_for('delete_video', video_id=video.id) }}" style="margin-top: auto; padding-top: 1rem; border-top: 1px solid var(--border);">
+            <button type="submit" class="btn btn-sm btn-danger" onclick="return confirm('Delete this video?');">
+                <i class="fas fa-trash"></i> Delete
+            </button>
+        </form>
+    </div>
+    {% endfor %}
+</div>
+{% else %}
+<div class="card">
+    <div class="empty-state">
+        <i class="fas fa-video"></i>
+        <h3>No walkthrough videos yet</h3>
+        <p>Record a video walkthrough of your home to document your possessions in context</p>
+        <a href="{{ url_for('add_video') }}" class="btn btn-primary mt-3">
+            <i class="fas fa-video"></i> Record First Video
+        </a>
+    </div>
+</div>
+{% endif %}
+
+<style>
+    .video-card {
+        display: flex;
+        flex-direction: column;
+    }
+
+    .video-preview {
+        margin: -1.5rem -1.5rem 1rem -1.5rem;
+        border-radius: var(--radius) var(--radius) 0 0;
+        overflow: hidden;
+        background: #000;
+    }
+
+    .video-preview video {
+        width: 100%;
+        display: block;
+        max-height: 200px;
+        object-fit: cover;
+    }
+
+    .video-info h3 {
+        margin-bottom: 0.25rem;
+    }
+</style>
+{% endblock %}
+

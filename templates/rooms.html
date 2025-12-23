@@ -1,0 +1,97 @@
+{% extends "base.html" %}
+{% block title %}Rooms{% endblock %}
+
+{% block content %}
+<div class="page-header flex justify-between items-center">
+    <div>
+        <h1 class="page-title">Rooms</h1>
+        <p class="page-subtitle">Organize your inventory by location</p>
+    </div>
+    <a href="{{ url_for('add_room') }}" class="btn btn-primary">
+        <i class="fas fa-plus"></i> Add Room
+    </a>
+</div>
+
+{% if rooms %}
+<div class="grid-3">
+    {% for room in rooms %}
+    <a href="{{ url_for('view_room', room_id=room.id) }}" class="card room-card" style="text-decoration: none;">
+        <div class="room-icon">
+            <i class="fas fa-door-open"></i>
+        </div>
+        <h3 style="margin-bottom: 0.25rem; color: var(--text-primary);">{{ room.name }}</h3>
+        {% if room.floor %}
+        <p class="text-muted" style="font-size: 0.875rem; margin-bottom: 1rem;">{{ room.floor }}</p>
+        {% endif %}
+        
+        <div style="display: flex; justify-content: space-between; padding-top: 1rem; border-top: 1px solid var(--border); margin-top: auto;">
+            <div>
+                <div style="font-size: 1.25rem; font-weight: 600;">{{ room.item_count }}</div>
+                <div class="text-muted" style="font-size: 0.75rem;">items</div>
+            </div>
+            <div style="text-align: right;">
+                <div style="font-size: 1.25rem; font-weight: 600; color: var(--accent);">${{ "{:,.0f}".format(room.total_value) }}</div>
+                <div class="text-muted" style="font-size: 0.75rem;">value</div>
+            </div>
+        </div>
+    </a>
+    {% endfor %}
+    
+    <!-- Add Room Card -->
+    <a href="{{ url_for('add_room') }}" class="card add-room-card" style="text-decoration: none; display: flex; flex-direction: column; align-items: center; justify-content: center; min-height: 200px;">
+        <div style="width: 60px; height: 60px; border-radius: 50%; background: var(--bg-hover); display: flex; align-items: center; justify-content: center; margin-bottom: 1rem;">
+            <i class="fas fa-plus" style="font-size: 1.5rem; color: var(--text-muted);"></i>
+        </div>
+        <span class="text-muted">Add New Room</span>
+    </a>
+</div>
+{% else %}
+<div class="card">
+    <div class="empty-state">
+        <i class="fas fa-door-open"></i>
+        <h3>No rooms yet</h3>
+        <p>Start by adding rooms in your home</p>
+        <a href="{{ url_for('add_room') }}" class="btn btn-primary mt-3">
+            <i class="fas fa-plus"></i> Add Your First Room
+        </a>
+    </div>
+</div>
+{% endif %}
+
+<style>
+    .room-card {
+        display: flex;
+        flex-direction: column;
+        transition: all 0.2s;
+    }
+
+    .room-card:hover {
+        transform: translateY(-4px);
+        border-color: var(--accent);
+    }
+
+    .room-icon {
+        width: 50px;
+        height: 50px;
+        border-radius: 10px;
+        background: rgba(16, 185, 129, 0.1);
+        display: flex;
+        align-items: center;
+        justify-content: center;
+        font-size: 1.25rem;
+        color: var(--accent);
+        margin-bottom: 1rem;
+    }
+
+    .add-room-card {
+        border-style: dashed;
+        transition: all 0.2s;
+    }
+
+    .add-room-card:hover {
+        border-color: var(--accent);
+        background: rgba(16, 185, 129, 0.05);
+    }
+</style>
+{% endblock %}
+

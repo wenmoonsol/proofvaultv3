@@ -1,0 +1,153 @@
+{% extends "base.html" %}
+{% block title %}Login{% endblock %}
+
+{% block content %}
+<style>
+    .auth-container {
+        min-height: calc(100vh - 100px);
+        display: flex;
+        align-items: center;
+        justify-content: center;
+        padding: 2rem;
+    }
+
+    .auth-card {
+        background: var(--bg-card);
+        border: 1px solid var(--border);
+        border-radius: 16px;
+        padding: 3rem;
+        width: 100%;
+        max-width: 420px;
+    }
+
+    .auth-logo {
+        text-align: center;
+        margin-bottom: 2rem;
+    }
+
+    .auth-logo a {
+        font-family: 'Sora', sans-serif;
+        font-size: 2rem;
+        font-weight: 700;
+        color: var(--text-primary);
+        text-decoration: none;
+        display: inline-flex;
+        align-items: center;
+        gap: 0.75rem;
+    }
+
+    .auth-logo i {
+        color: var(--accent);
+        font-size: 2.25rem;
+    }
+
+    .auth-title {
+        text-align: center;
+        font-size: 1.5rem;
+        margin-bottom: 0.5rem;
+    }
+
+    .auth-subtitle {
+        text-align: center;
+        color: var(--text-secondary);
+        margin-bottom: 2rem;
+    }
+
+    .auth-form .form-group {
+        margin-bottom: 1.25rem;
+    }
+
+    .auth-form .btn {
+        width: 100%;
+        margin-top: 1rem;
+    }
+
+    .auth-divider {
+        text-align: center;
+        color: var(--text-muted);
+        margin: 1.5rem 0;
+        position: relative;
+    }
+
+    .auth-divider::before,
+    .auth-divider::after {
+        content: '';
+        position: absolute;
+        top: 50%;
+        width: 40%;
+        height: 1px;
+        background: var(--border);
+    }
+
+    .auth-divider::before {
+        left: 0;
+    }
+
+    .auth-divider::after {
+        right: 0;
+    }
+
+    .auth-link {
+        text-align: center;
+        color: var(--text-secondary);
+    }
+
+    .remember-row {
+        display: flex;
+        align-items: center;
+        gap: 0.5rem;
+    }
+
+    .remember-row input {
+        width: auto;
+    }
+
+    .remember-row label {
+        margin: 0;
+        color: var(--text-secondary);
+        font-size: 0.9rem;
+    }
+</style>
+
+<div class="auth-container">
+    <div class="auth-card">
+        <div class="auth-logo">
+            <a href="{{ url_for('index') }}">
+                <i class="fas fa-shield-halved"></i>
+                ProofVault
+            </a>
+        </div>
+        
+        <h1 class="auth-title">Welcome back</h1>
+        <p class="auth-subtitle">Sign in to access your inventory</p>
+        
+        <form method="POST" class="auth-form">
+            <div class="form-group">
+                <label class="form-label">Email</label>
+                <input type="email" name="email" class="form-input" placeholder="you@example.com" required>
+            </div>
+            
+            <div class="form-group">
+                <label class="form-label">Password</label>
+                <input type="password" name="password" class="form-input" placeholder="••••••••" required>
+            </div>
+            
+            <div class="form-group remember-row">
+                <input type="checkbox" name="remember" id="remember">
+                <label for="remember">Remember me</label>
+            </div>
+            
+            <button type="submit" class="btn btn-primary">
+                <i class="fas fa-sign-in-alt"></i> Sign In
+            </button>
+        </form>
+        
+        <div class="auth-divider">or</div>
+        
+        <p class="auth-link">
+            Don't have an account? <a href="{{ url_for('register') }}">Create one free</a>
+        </p>
+    </div>
+</div>
+{% endblock %}
+

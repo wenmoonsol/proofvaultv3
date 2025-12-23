@@ -1,0 +1,341 @@
+{% extends "base.html" %}
+{% block title %}Export Inventory{% endblock %}
+
+{% block content %}
+<div class="page-header">
+    <h1 class="page-title">Export Inventory Report</h1>
+    <p class="page-subtitle">Generate a complete inventory for insurance claims</p>
+</div>
+
+<div class="grid-2 mb-4">
+    <div class="card">
+        <h3 class="card-title mb-3"><i class="fas fa-file-alt"></i> Report Summary</h3>
+        
+        <div class="summary-stats">
+            <div class="summary-stat">
+                <span class="summary-value">${{ "{:,.2f}".format(total_value) }}</span>
+                <span class="summary-label">Total Inventory Value</span>
+            </div>
+            <div class="summary-stat">
+                <span class="summary-value">{{ items|length }}</span>
+                <span class="summary-label">Items Documented</span>
+            </div>
+            <div class="summary-stat">
+                <span class="summary-value">{{ rooms|length }}</span>
+                <span class="summary-label">Rooms</span>
+            </div>
+        </div>
+        
+        <p class="text-muted mt-3" style="font-size: 0.875rem;">
+            <i class="fas fa-calendar"></i> Report generated: {{ export_date.strftime('%B %d, %Y at %I:%M %p') }}
+        </p>
+    </div>
+    
+    <div class="card">
+        <h3 class="card-title mb-3"><i class="fas fa-print"></i> Export Options</h3>
+        <p class="text-muted mb-3">Print this page or save as PDF using your browser's print function (Ctrl/Cmd + P)</p>
+        <button onclick="window.print()" class="btn btn-primary">
+            <i class="fas fa-print"></i> Print / Save as PDF
+        </button>
+    </div>
+</div>
+
+<!-- Printable Report -->
+<div class="print-report">
+    <div class="report-header">
+        <div class="report-logo">
+            <i class="fas fa-shield-halved"></i>
+            <span>ProofVault</span>
+        </div>
+        <div class="report-title">
+            <h1>Home Inventory Report</h1>
+            <p>Generated: {{ export_date.strftime('%B %d, %Y') }}</p>
+        </div>
+    </div>
+    
+    {% set total_original = items|sum(attribute='purchase_price')|default(0) %}
+    <div class="report-summary">
+        <div class="summary-box">
+            <strong>Total Original Cost:</strong> ${{ "{:,.2f}".format(total_original) }}
+        </div>
+        <div class="summary-box">
+            <strong>Total Market Value:</strong> ${{ "{:,.2f}".format(total_value) }}
+        </div>
+        <div class="summary-box">
+            <strong>Items:</strong> {{ items|length }}
+        </div>
+        <div class="summary-box">
+            <strong>Rooms:</strong> {{ rooms|length }}
+        </div>
+    </div>
+    
+    {% if current_user.insurance_company or current_user.policy_number %}
+    <div class="report-insurance">
+        <h3>Insurance Information</h3>
+        {% if current_user.insurance_company %}
+        <p><strong>Company:</strong> {{ current_user.insurance_company }}</p>
+        {% endif %}
+        {% if current_user.policy_number %}
+        <p><strong>Policy #:</strong> {{ current_user.policy_number }}</p>
+        {% endif %}
+        {% if current_user.coverage_amount %}
+        <p><strong>Coverage:</strong> ${{ "{:,.2f}".format(current_user.coverage_amount) }}</p>
+        {% endif %}
+    </div>
+    {% endif %}
+    
+    {% for room in rooms %}
+    <div class="report-room">
+        <h2 class="room-header">
+            {{ room.name }}
+            {% if room.floor %}<span class="room-floor">{{ room.floor }}</span>{% endif %}
+        </h2>
+        <p class="room-stats">{{ room.item_count }} items · ${{ "{:,.2f}".format(room.total_value) }}</p>
+        
+        {% set room_items = room.items.all() %}
+        {% if room_items %}
+        <table class="report-table">
+            <thead>
+                <tr>
+                    <th>Item</th>
+                    <th>Category</th>
+                    <th>Brand/Model</th>
+                    <th>Serial #</th>
+                    <th>Original Cost</th>
+                    <th>Market Value</th>
+                    <th>Proof</th>
+                </tr>
+            </thead>
+            <tbody>
+                {% for item in room_items %}
+                <tr>
+                    <td>
+                        <strong>{{ item.name }}</strong>
+                        {% if item.description %}
+                        <br><small class="text-muted">{{ item.description[:100] }}{% if item.description|length > 100 %}...{% endif %}</small>
+                        {% endif %}
+                    </td>
+                    <td>{{ item.category or '—' }}</td>
+                    <td>
+                        {% if item.brand %}{{ item.brand }}{% endif %}
+                        {% if item.model %}<br>{{ item.model }}{% endif %}
+                        {% if not item.brand and not item.model %}—{% endif %}
+                    </td>
+                    <td style="font-family: monospace; font-size: 0.85em;">{{ item.serial_number or '—' }}</td>
+                    <td>${{ "{:,.2f}".format(item.purchase_price or 0) }}</td>
+                    <td style="font-weight: 600;">${{ "{:,.2f}".format(item.value or 0) }}</td>
+                    <td>📷{{ item.photos.count() }} 🧾{{ item.receipts.count() }}</td>
+                </tr>
+                {% endfor %}
+            </tbody>
+            <tfoot>
+                <tr>
+                    <td colspan="4" style="text-align: right;"><strong>Room Total:</strong></td>
+                    <td style="font-weight: 700;">${{ "{:,.2f}".format(room.total_value) }}</td>
+                    <td colspan="2"></td>
+                </tr>
+            </tfoot>
+        </table>
+        {% else %}
+        <p class="text-muted">No items in this room</p>
+        {% endif %}
+    </div>
+    {% endfor %}
+    
+    <div class="report-footer">
+        <p>This inventory report was generated by ProofVault on {{ export_date.strftime('%B %d, %Y at %I:%M %p') }}.</p>
+        <p>All photos, videos, and receipts are stored securely in the ProofVault application.</p>
+    </div>
+</div>
+
+<style>
+    .summary-stats {
+        display: grid;
+        grid-template-columns: repeat(3, 1fr);
+        gap: 1rem;
+    }
+
+    .summary-stat {
+        text-align: center;
+        padding: 1rem;
+        background: var(--bg-dark);
+        border-radius: 8px;
+    }
+
+    .summary-value {
+        display: block;
+        font-size: 1.5rem;
+        font-weight: 700;
+        color: var(--accent);
+    }
+
+    .summary-label {
+        font-size: 0.8rem;
+        color: var(--text-muted);
+    }
+
+    /* Print Report Styles */
+    .print-report {
+        background: white;
+        color: #1a1a1a;
+        padding: 2rem;
+        border-radius: 12px;
+        margin-top: 2rem;
+    }
+
+    .report-header {
+        display: flex;
+        justify-content: space-between;
+        align-items: center;
+        border-bottom: 2px solid #10b981;
+        padding-bottom: 1rem;
+        margin-bottom: 1.5rem;
+    }
+
+    .report-logo {
+        display: flex;
+        align-items: center;
+        gap: 0.5rem;
+        font-size: 1.5rem;
+        font-weight: 700;
+        color: #10b981;
+    }
+
+    .report-title h1 {
+        font-size: 1.25rem;
+        margin: 0;
+        color: #1a1a1a;
+    }
+
+    .report-title p {
+        margin: 0;
+        color: #666;
+        font-size: 0.875rem;
+    }
+
+    .report-summary {
+        display: flex;
+        gap: 2rem;
+        margin-bottom: 1.5rem;
+        padding: 1rem;
+        background: #f5f5f5;
+        border-radius: 8px;
+    }
+
+    .summary-box {
+        color: #1a1a1a;
+    }
+
+    .report-insurance {
+        margin-bottom: 1.5rem;
+        padding: 1rem;
+        border: 1px solid #ddd;
+        border-radius: 8px;
+    }
+
+    .report-insurance h3 {
+        margin: 0 0 0.5rem;
+        font-size: 1rem;
+        color: #1a1a1a;
+    }
+
+    .report-insurance p {
+        margin: 0.25rem 0;
+        color: #333;
+        font-size: 0.875rem;
+    }
+
+    .report-room {
+        margin-bottom: 2rem;
+        page-break-inside: avoid;
+    }
+
+    .room-header {
+        font-size: 1.25rem;
+        color: #10b981;
+        border-bottom: 1px solid #ddd;
+        padding-bottom: 0.5rem;
+        margin-bottom: 0.5rem;
+    }
+
+    .room-floor {
+        font-size: 0.875rem;
+        font-weight: normal;
+        color: #666;
+        margin-left: 0.5rem;
+    }
+
+    .room-stats {
+        color: #666;
+        margin-bottom: 1rem;
+        font-size: 0.875rem;
+    }
+
+    .report-table {
+        width: 100%;
+        border-collapse: collapse;
+        font-size: 0.85rem;
+    }
+
+    .report-table th,
+    .report-table td {
+        padding: 0.5rem;
+        text-align: left;
+        border-bottom: 1px solid #eee;
+        color: #333;
+    }
+
+    .report-table th {
+        background: #f5f5f5;
+        font-weight: 600;
+        color: #666;
+        font-size: 0.75rem;
+        text-transform: uppercase;
+    }
+
+    .report-table tfoot td {
+        border-top: 2px solid #ddd;
+        background: #f9f9f9;
+    }
+
+    .report-footer {
+        margin-top: 2rem;
+        padding-top: 1rem;
+        border-top: 1px solid #ddd;
+        font-size: 0.8rem;
+        color: #666;
+        text-align: center;
+    }
+
+    /* Print styles */
+    @media print {
+        body {
+            background: white !important;
+        }
+
+        .navbar, .page-header, .grid-2.mb-4, .alerts {
+            display: none !important;
+        }
+
+        .main-content {
+            padding: 0 !important;
+            max-width: none !important;
+        }
+
+        .print-report {
+            margin: 0;
+            padding: 0;
+            border-radius: 0;
+        }
+
+        .report-room {
+            page-break-inside: avoid;
+        }
+
+        .report-table {
+            font-size: 10pt;
+        }
+    }
+</style>
+{% endblock %}
+

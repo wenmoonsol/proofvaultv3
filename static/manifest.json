@@ -1,0 +1,39 @@
+{
+  "name": "ProofVault",
+  "short_name": "ProofVault",
+  "description": "Never lose an insurance claim again. Document your home inventory with photos, videos, and receipts.",
+  "start_url": "/",
+  "display": "standalone",
+  "background_color": "#0a0e17",
+  "theme_color": "#10b981",
+  "orientation": "portrait-primary",
+  "icons": [
+    {
+      "src": "/static/icon-192.png",
+      "sizes": "192x192",
+      "type": "image/png",
+      "purpose": "any maskable"
+    },
+    {
+      "src": "/static/icon-512.png",
+      "sizes": "512x512",
+      "type": "image/png",
+      "purpose": "any maskable"
+    }
+  ],
+  "categories": ["finance", "utilities", "lifestyle"],
+  "screenshots": [],
+  "shortcuts": [
+    {
+      "name": "Add Item",
+      "url": "/rooms",
+      "description": "Add a new item to your inventory"
+    },
+    {
+      "name": "Record Video",
+      "url": "/videos/add",
+      "description": "Record a walkthrough video"
+    }
+  ]
+}
+

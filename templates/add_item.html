@@ -1,0 +1,181 @@
+{% extends "base.html" %}
+{% block title %}Add Item to {{ room.name }}{% endblock %}
+
+{% block content %}
+<div class="page-header">
+    <a href="{{ url_for('view_room', room_id=room.id) }}" class="text-muted" style="display: inline-flex; align-items: center; gap: 0.5rem; margin-bottom: 1rem;">
+        <i class="fas fa-arrow-left"></i> Back to {{ room.name }}
+    </a>
+    <h1 class="page-title">Add New Item</h1>
+    <p class="page-subtitle">Document an item in {{ room.name }}</p>
+</div>
+
+<form method="POST" enctype="multipart/form-data">
+    <div class="grid-2">
+        <!-- Left Column - Item Details -->
+        <div class="card">
+            <h3 class="card-title mb-3"><i class="fas fa-info-circle"></i> Item Details</h3>
+            
+            <div class="form-group">
+                <label class="form-label">Item Name *</label>
+                <input type="text" name="name" class="form-input" placeholder="e.g., Samsung 65' OLED TV" required>
+            </div>
+            
+            <div class="form-group">
+                <label class="form-label">Category</label>
+                <select name="category" class="form-select">
+                    <option value="">Select category</option>
+                    {% for cat in categories %}
+                    <option value="{{ cat }}">{{ cat }}</option>
+                    {% endfor %}
+                </select>
+            </div>
+            
+            <div class="form-row">
+                <div class="form-group">
+                    <label class="form-label">Brand</label>
+                    <input type="text" name="brand" class="form-input" placeholder="e.g., Samsung">
+                </div>
+                <div class="form-group">
+                    <label class="form-label">Model</label>
+                    <input type="text" name="model" class="form-input" placeholder="e.g., QN65S95B">
+                </div>
+            </div>
+            
+            <div class="form-group">
+                <label class="form-label">Serial Number</label>
+                <input type="text" name="serial_number" class="form-input" placeholder="If applicable">
+            </div>
+            
+            <div class="form-group">
+                <label class="form-label">Description</label>
+                <textarea name="description" class="form-textarea" placeholder="Any additional details, condition notes, etc."></textarea>
+            </div>
+        </div>
+        
+        <!-- Right Column - Value & Purchase -->
+        <div class="card">
+            <h3 class="card-title mb-3"><i class="fas fa-dollar-sign"></i> Value & Purchase Info</h3>
+            
+            <div class="form-row">
+                <div class="form-group">
+                    <label class="form-label">Original Cost ($)</label>
+                    <input type="number" name="purchase_price" class="form-input" placeholder="0.00" step="0.01" min="0">
+                    <p class="text-muted" style="font-size: 0.75rem; margin-top: 0.25rem;">What you paid for it</p>
+                </div>
+                <div class="form-group">
+                    <label class="form-label">Current Market Value ($)</label>
+                    <input type="number" name="value" class="form-input" placeholder="0.00" step="0.01" min="0">
+                    <p class="text-muted" style="font-size: 0.75rem; margin-top: 0.25rem;">What it's worth today</p>
+                </div>
+            </div>
+            
+            <div class="form-row">
+                <div class="form-group">
+                    <label class="form-label">Purchase Date</label>
+                    <input type="date" name="purchase_date" class="form-input">
+                </div>
+                <div class="form-group">
+                    <label class="form-label">Warranty Expires</label>
+                    <input type="date" name="warranty_expires" class="form-input">
+                </div>
+            </div>
+        </div>
+    </div>
+    
+    <!-- Photos Section -->
+    <div class="card mt-4">
+        <h3 class="card-title mb-3"><i class="fas fa-camera"></i> Photos</h3>
+        <p class="text-muted mb-3">Take photos or upload from your device. Include shots of the item, serial numbers, and any identifying features.</p>
+        
+        <div class="capture-options mb-3">
+            <label class="capture-btn">
+                <i class="fas fa-camera"></i>
+                <span>Take Photo</span>
+                <input type="file" name="photos" accept="image/*" capture="environment" multiple>
+            </label>
+            <label class="capture-btn">
+                <i class="fas fa-folder-open"></i>
+                <span>Upload from Device</span>
+                <input type="file" name="photos" accept="image/*" multiple id="photoUpload">
+            </label>
+        </div>
+        
+        <div id="photoPreview" class="image-grid" style="display: none;"></div>
+    </div>
+    
+    <!-- Receipts Section -->
+    <div class="card mt-4">
+        <h3 class="card-title mb-3"><i class="fas fa-receipt"></i> Receipts & Invoices</h3>
+        <p class="text-muted mb-3">Upload purchase receipts as proof of ownership and value.</p>
+        
+        <div class="capture-options">
+            <label class="capture-btn">
+                <i class="fas fa-camera"></i>
+                <span>Photograph Receipt</span>
+                <input type="file" name="receipts" accept="image/*,application/pdf" capture="environment" multiple>
+            </label>
+            <label class="capture-btn">
+                <i class="fas fa-file-upload"></i>
+                <span>Upload Receipt/PDF</span>
+                <input type="file" name="receipts" accept="image/*,application/pdf" multiple id="receiptUpload">
+            </label>
+        </div>
+        
+        <div id="receiptPreview" style="display: none; margin-top: 1rem;"></div>
+    </div>
+    
+    <!-- Submit -->
+    <div class="flex gap-2 mt-4">
+        <button type="submit" class="btn btn-primary">
+            <i class="fas fa-save"></i> Save Item
+        </button>
+        <a href="{{ url_for('view_room', room_id=room.id) }}" class="btn btn-secondary">Cancel</a>
+    </div>
+</form>
+
+{% block extra_js %}
+<script>
+    // Photo preview
+    document.querySelectorAll('input[name="photos"]').forEach(input => {
+        input.addEventListener('change', function(e) {
+            const preview = document.getElementById('photoPreview');
+            preview.style.display = 'grid';
+            
+            Array.from(this.files).forEach(file => {
+                if (file.type.startsWith('image/')) {
+                    const reader = new FileReader();
+                    reader.onload = function(e) {
+                        const div = document.createElement('div');
+                        div.className = 'image-thumb';
+                        div.innerHTML = `<img src="${e.target.result}" alt="Preview">`;
+                        preview.appendChild(div);
+                    };
+                    reader.readAsDataURL(file);
+                }
+            });
+        });
+    });
+    
+    // Receipt preview
+    document.querySelectorAll('input[name="receipts"]').forEach(input => {
+        input.addEventListener('change', function(e) {
+            const preview = document.getElementById('receiptPreview');
+            preview.style.display = 'block';
+            
+            Array.from(this.files).forEach(file => {
+                const div = document.createElement('div');
+                div.style.cssText = 'display: flex; align-items: center; gap: 0.5rem; padding: 0.5rem; background: var(--bg-dark); border-radius: 8px; margin-bottom: 0.5rem;';
+                div.innerHTML = `
+                    <i class="fas fa-file-invoice" style="color: var(--accent);"></i>
+                    <span>${file.name}</span>
+                    <span class="text-muted" style="font-size: 0.8rem;">(${(file.size / 1024).toFixed(1)} KB)</span>
+                `;
+                preview.appendChild(div);
+            });
+        });
+    });
+</script>
+{% endblock %}
+{% endblock %}
+

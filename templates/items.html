@@ -1,0 +1,125 @@
+{% extends "base.html" %}
+{% block title %}All Items{% endblock %}
+
+{% block content %}
+<div class="page-header">
+    <h1 class="page-title">All Items</h1>
+    <p class="page-subtitle">Browse and search your complete inventory</p>
+</div>
+
+<!-- Filters -->
+<div class="card mb-4">
+    <form method="GET" class="flex gap-2 items-center" style="flex-wrap: wrap;">
+        <div style="flex: 1; min-width: 200px;">
+            <input type="text" name="search" class="form-input" placeholder="Search items..." value="{{ search or '' }}">
+        </div>
+        <select name="category" class="form-select" style="width: auto; min-width: 150px;">
+            <option value="">All Categories</option>
+            {% for cat in categories %}
+            <option value="{{ cat }}" {% if current_category == cat %}selected{% endif %}>{{ cat }}</option>
+            {% endfor %}
+        </select>
+        <button type="submit" class="btn btn-primary">
+            <i class="fas fa-search"></i> Search
+        </button>
+        {% if search or current_category %}
+        <a href="{{ url_for('items') }}" class="btn btn-secondary">Clear</a>
+        {% endif %}
+    </form>
+</div>
+
+{% if items %}
+<div class="card">
+    <div class="card-header">
+        <h3 class="card-title">
+            {{ items|length }} item{{ 's' if items|length != 1 else '' }}
+            {% if current_category %}in {{ current_category }}{% endif %}
+            {% if search %}matching "{{ search }}"{% endif %}
+        </h3>
+        <span style="font-weight: 600; color: var(--accent);">
+            ${{ "{:,.0f}".format(items|sum(attribute='value')|default(0)) }} total
+        </span>
+    </div>
+    
+    <div class="table-container">
+        <table>
+            <thead>
+                <tr>
+                    <th>Item</th>
+                    <th>Room</th>
+                    <th>Category</th>
+                    <th>Original Cost</th>
+                    <th>Market Value</th>
+                    <th>Change</th>
+                    <th>Proof</th>
+                </tr>
+            </thead>
+            <tbody>
+                {% for item in items %}
+                <tr onclick="window.location='{{ url_for('view_item', item_id=item.id) }}'" style="cursor: pointer;">
+                    <td>
+                        <strong>{{ item.name }}</strong>
+                        {% if item.brand %}
+                        <span class="text-muted"> · {{ item.brand }}</span>
+                        {% endif %}
+                    </td>
+                    <td>
+                        <a href="{{ url_for('view_room', room_id=item.room_id) }}" onclick="event.stopPropagation();">{{ item.room.name }}</a>
+                    </td>
+                    <td>
+                        {% if item.category %}
+                        <span class="badge badge-success">{{ item.category }}</span>
+                        {% else %}
+                        <span class="text-muted">—</span>
+                        {% endif %}
+                    </td>
+                    <td class="text-muted">${{ "{:,.0f}".format(item.purchase_price or 0) }}</td>
+                    <td style="font-weight: 600; color: var(--accent);">${{ "{:,.0f}".format(item.value or 0) }}</td>
+                    <td>
+                        {% if item.purchase_price and item.value %}
+                        {% set change = item.value - item.purchase_price %}
+                        {% if change >= 0 %}
+                        <span class="text-success"><i class="fas fa-arrow-up"></i></span>
+                        {% else %}
+                        <span class="text-danger"><i class="fas fa-arrow-down"></i></span>
+                        {% endif %}
+                        {% else %}
+                        <span class="text-muted">—</span>
+                        {% endif %}
+                    </td>
+                    <td>
+                        {% if item.photos.count() > 0 %}
+                        <span class="text-success"><i class="fas fa-camera"></i></span>
+                        {% endif %}
+                        {% if item.receipts.count() > 0 %}
+                        <span class="text-success"><i class="fas fa-receipt"></i></span>
+                        {% endif %}
+                        {% if item.photos.count() == 0 and item.receipts.count() == 0 %}
+                        <span class="text-muted">—</span>
+                        {% endif %}
+                    </td>
+                </tr>
+                {% endfor %}
+            </tbody>
+        </table>
+    </div>
+</div>
+{% else %}
+<div class="card">
+    <div class="empty-state">
+        <i class="fas fa-box-open"></i>
+        <h3>No items found</h3>
+        {% if search or current_category %}
+        <p>Try adjusting your search or filters</p>
+        <a href="{{ url_for('items') }}" class="btn btn-secondary mt-2">Clear Filters</a>
+        {% else %}
+        <p>Start by adding rooms and items</p>
+        <a href="{{ url_for('rooms') }}" class="btn btn-primary mt-2">
+            <i class="fas fa-door-open"></i> Go to Rooms
+        </a>
+        {% endif %}
+    </div>
+</div>
+{% endif %}
+{% endblock %}
+

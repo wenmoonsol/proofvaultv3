@@ -1,0 +1,125 @@
+{% extends "base.html" %}
+{% block title %}Add Walkthrough Video{% endblock %}
+
+{% block content %}
+<div class="page-header">
+    <a href="{{ url_for('videos') }}" class="text-muted" style="display: inline-flex; align-items: center; gap: 0.5rem; margin-bottom: 1rem;">
+        <i class="fas fa-arrow-left"></i> Back to Videos
+    </a>
+    <h1 class="page-title">Add Walkthrough Video</h1>
+    <p class="page-subtitle">Record or upload a video walkthrough of your home</p>
+</div>
+
+<div class="card" style="max-width: 700px;">
+    <div class="tips-box mb-4">
+        <h4><i class="fas fa-lightbulb"></i> Tips for Great Walkthroughs</h4>
+        <ul>
+            <li>Walk slowly through each room, panning to show all areas</li>
+            <li>Narrate what you're showing: "This is the living room, here's our Sony TV..."</li>
+            <li>Open closets, cabinets, and drawers to show stored items</li>
+            <li>Point out valuable items and describe them</li>
+            <li>Good lighting helps - do it during the day</li>
+        </ul>
+    </div>
+
+    <form method="POST" enctype="multipart/form-data">
+        <div class="form-group">
+            <label class="form-label">Video *</label>
+            <div class="capture-options">
+                <label class="capture-btn">
+                    <i class="fas fa-video"></i>
+                    <span>Record Now</span>
+                    <input type="file" name="video" accept="video/*" capture="environment">
+                </label>
+                <label class="capture-btn">
+                    <i class="fas fa-folder-open"></i>
+                    <span>Upload Video File</span>
+                    <input type="file" name="video" accept="video/*" id="videoUpload">
+                </label>
+            </div>
+            <p class="text-muted" style="font-size: 0.8rem; margin-top: 0.5rem;">
+                Supported: MP4, MOV, AVI, WebM, MKV (max 100MB)
+            </p>
+            <div id="videoPreview" style="display: none; margin-top: 1rem;"></div>
+        </div>
+        
+        <div class="form-group">
+            <label class="form-label">Title</label>
+            <input type="text" name="title" class="form-input" placeholder="e.g., Full Home Walkthrough - January 2024">
+        </div>
+        
+        <div class="form-group">
+            <label class="form-label">Room (optional)</label>
+            <select name="room_id" class="form-select">
+                <option value="">Whole Home / General</option>
+                {% for room in rooms %}
+                <option value="{{ room.id }}">{{ room.name }}</option>
+                {% endfor %}
+            </select>
+            <p class="text-muted" style="font-size: 0.8rem; margin-top: 0.25rem;">
+                Leave blank if this covers the whole home
+            </p>
+        </div>
+        
+        <div class="form-group">
+            <label class="form-label">Description</label>
+            <textarea name="description" class="form-textarea" placeholder="Any notes about this walkthrough..."></textarea>
+        </div>
+        
+        <div class="flex gap-2" style="margin-top: 2rem;">
+            <button type="submit" class="btn btn-primary">
+                <i class="fas fa-upload"></i> Upload Video
+            </button>
+            <a href="{{ url_for('videos') }}" class="btn btn-secondary">Cancel</a>
+        </div>
+    </form>
+</div>
+
+<style>
+    .tips-box {
+        background: rgba(16, 185, 129, 0.1);
+        border: 1px solid rgba(16, 185, 129, 0.3);
+        border-radius: 8px;
+        padding: 1.25rem;
+    }
+
+    .tips-box h4 {
+        color: var(--accent);
+        margin-bottom: 0.75rem;
+    }
+
+    .tips-box ul {
+        margin: 0;
+        padding-left: 1.5rem;
+        color: var(--text-secondary);
+    }
+
+    .tips-box li {
+        margin-bottom: 0.35rem;
+    }
+</style>
+
+{% block extra_js %}
+<script>
+    document.querySelectorAll('input[name="video"]').forEach(input => {
+        input.addEventListener('change', function(e) {
+            const preview = document.getElementById('videoPreview');
+            if (this.files && this.files[0]) {
+                const file = this.files[0];
+                preview.style.display = 'block';
+                preview.innerHTML = `
+                    <div style="display: flex; align-items: center; gap: 0.75rem; padding: 1rem; background: var(--bg-dark); border-radius: 8px;">
+                        <i class="fas fa-film" style="font-size: 1.5rem; color: var(--accent);"></i>
+                        <div>
+                            <strong>${file.name}</strong>
+                            <div class="text-muted" style="font-size: 0.8rem;">${(file.size / 1024 / 1024).toFixed(2)} MB</div>
+                        </div>
+                    </div>
+                `;
+            }
+        });
+    });
+</script>
+{% endblock %}
+{% endblock %}
+

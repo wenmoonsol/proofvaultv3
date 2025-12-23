@@ -1,0 +1,119 @@
+{% extends "base.html" %}
+{% block title %}{{ room.name }}{% endblock %}
+
+{% block content %}
+<div class="page-header">
+    <a href="{{ url_for('rooms') }}" class="text-muted" style="display: inline-flex; align-items: center; gap: 0.5rem; margin-bottom: 1rem;">
+        <i class="fas fa-arrow-left"></i> Back to Rooms
+    </a>
+    <div class="flex justify-between items-center">
+        <div>
+            <h1 class="page-title">{{ room.name }}</h1>
+            <p class="page-subtitle">
+                {% if room.floor %}{{ room.floor }} · {% endif %}
+                {{ room.item_count }} items · ${{ "{:,.0f}".format(room.total_value) }} total value
+            </p>
+        </div>
+        <div class="flex gap-1">
+            <a href="{{ url_for('add_item', room_id=room.id) }}" class="btn btn-primary">
+                <i class="fas fa-plus"></i> Add Item
+            </a>
+            <a href="{{ url_for('edit_room', room_id=room.id) }}" class="btn btn-secondary">
+                <i class="fas fa-edit"></i> Edit Room
+            </a>
+        </div>
+    </div>
+</div>
+
+{% if room.description %}
+<div class="card mb-4">
+    <p class="text-muted">{{ room.description }}</p>
+</div>
+{% endif %}
+
+{% if items %}
+<div class="card">
+    <div class="card-header">
+        <h3 class="card-title">Items in {{ room.name }}</h3>
+        <span class="badge badge-success">{{ items|length }} items</span>
+    </div>
+    
+    <div class="table-container">
+        <table>
+            <thead>
+                <tr>
+                    <th>Item</th>
+                    <th>Category</th>
+                    <th>Brand / Model</th>
+                    <th>Original Cost</th>
+                    <th>Market Value</th>
+                    <th>Proof</th>
+                </tr>
+            </thead>
+            <tbody>
+                {% for item in items %}
+                <tr onclick="window.location='{{ url_for('view_item', item_id=item.id) }}'" style="cursor: pointer;">
+                    <td>
+                        <strong>{{ item.name }}</strong>
+                        {% if item.serial_number %}
+                        <div class="text-muted" style="font-size: 0.75rem;">S/N: {{ item.serial_number }}</div>
+                        {% endif %}
+                    </td>
+                    <td>
+                        {% if item.category %}
+                        <span class="badge badge-success">{{ item.category }}</span>
+                        {% else %}
+                        <span class="text-muted">—</span>
+                        {% endif %}
+                    </td>
+                    <td class="text-muted">
+                        {% if item.brand %}{{ item.brand }}{% endif %}
+                        {% if item.model %} {{ item.model }}{% endif %}
+                        {% if not item.brand and not item.model %}—{% endif %}
+                    </td>
+                    <td class="text-muted">${{ "{:,.0f}".format(item.purchase_price or 0) }}</td>
+                    <td style="font-weight: 600; color: var(--accent);">${{ "{:,.0f}".format(item.value or 0) }}</td>
+                    <td>
+                        {% if item.photos.count() > 0 %}
+                        <span class="text-success"><i class="fas fa-camera"></i> {{ item.photos.count() }}</span>
+                        {% endif %}
+                        {% if item.receipts.count() > 0 %}
+                        <span class="text-success" style="margin-left: 0.5rem;"><i class="fas fa-receipt"></i> {{ item.receipts.count() }}</span>
+                        {% endif %}
+                        {% if item.photos.count() == 0 and item.receipts.count() == 0 %}
+                        <span class="text-muted">—</span>
+                        {% endif %}
+                    </td>
+                </tr>
+                {% endfor %}
+            </tbody>
+        </table>
+    </div>
+</div>
+{% else %}
+<div class="card">
+    <div class="empty-state">
+        <i class="fas fa-box-open"></i>
+        <h3>No items in this room</h3>
+        <p>Start documenting items in {{ room.name }}</p>
+        <a href="{{ url_for('add_item', room_id=room.id) }}" class="btn btn-primary mt-3">
+            <i class="fas fa-plus"></i> Add First Item
+        </a>
+    </div>
+</div>
+{% endif %}
+
+<!-- Danger Zone -->
+<div class="card mt-4" style="border-color: var(--danger);">
+    <div class="card-header">
+        <h3 class="card-title text-danger"><i class="fas fa-exclamation-triangle"></i> Danger Zone</h3>
+    </div>
+    <p class="text-muted mb-2">Deleting this room will also delete all {{ room.item_count }} items inside it.</p>
+    <form method="POST" action="{{ url_for('delete_room', room_id=room.id) }}" onsubmit="return confirm('Are you sure? This will delete {{ room.name }} and all {{ room.item_count }} items inside it.');">
+        <button type="submit" class="btn btn-danger btn-sm">
+            <i class="fas fa-trash"></i> Delete Room
+        </button>
+    </form>
+</div>
+{% endblock %}
+
